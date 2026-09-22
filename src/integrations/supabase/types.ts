@@ -14,7 +14,184 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      matches: {
+        Row: {
+          created_at: string
+          emailed: boolean
+          id: string
+          matched_terms: string[]
+          posting_id: string
+          seen: boolean
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          emailed?: boolean
+          id?: string
+          matched_terms?: string[]
+          posting_id: string
+          seen?: boolean
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emailed?: boolean
+          id?: string
+          matched_terms?: string[]
+          posting_id?: string
+          seen?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "matches_posting_id_fkey"
+            columns: ["posting_id"]
+            isOneToOne: false
+            referencedRelation: "postings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      postings: {
+        Row: {
+          category: string
+          found_at: string
+          id: string
+          snippet: string | null
+          source_id: string | null
+          source_name: string
+          title: string
+          url: string
+        }
+        Insert: {
+          category?: string
+          found_at?: string
+          id?: string
+          snippet?: string | null
+          source_id?: string | null
+          source_name: string
+          title: string
+          url: string
+        }
+        Update: {
+          category?: string
+          found_at?: string
+          id?: string
+          snippet?: string | null
+          source_id?: string | null
+          source_name?: string
+          title?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "postings_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          course: string | null
+          created_at: string
+          email: string | null
+          email_alerts: boolean
+          full_name: string | null
+          id: string
+          keywords: string[]
+          updated_at: string
+        }
+        Insert: {
+          course?: string | null
+          created_at?: string
+          email?: string | null
+          email_alerts?: boolean
+          full_name?: string | null
+          id: string
+          keywords?: string[]
+          updated_at?: string
+        }
+        Update: {
+          course?: string | null
+          created_at?: string
+          email?: string | null
+          email_alerts?: boolean
+          full_name?: string | null
+          id?: string
+          keywords?: string[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      scan_state: {
+        Row: {
+          id: number
+          last_error: string | null
+          last_finished_at: string | null
+          last_run_at: string | null
+          lock_until: string | null
+          paused_reason: string | null
+          postings_found: number
+          sources_scanned: number
+          status: string
+        }
+        Insert: {
+          id?: number
+          last_error?: string | null
+          last_finished_at?: string | null
+          last_run_at?: string | null
+          lock_until?: string | null
+          paused_reason?: string | null
+          postings_found?: number
+          sources_scanned?: number
+          status?: string
+        }
+        Update: {
+          id?: number
+          last_error?: string | null
+          last_finished_at?: string | null
+          last_run_at?: string | null
+          lock_until?: string | null
+          paused_reason?: string | null
+          postings_found?: number
+          sources_scanned?: number
+          status?: string
+        }
+        Relationships: []
+      }
+      sources: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          id: string
+          last_checked_at: string | null
+          last_status: string | null
+          name: string
+          url: string
+        }
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          last_checked_at?: string | null
+          last_status?: string | null
+          name: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          last_checked_at?: string | null
+          last_status?: string | null
+          name?: string
+          url?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
