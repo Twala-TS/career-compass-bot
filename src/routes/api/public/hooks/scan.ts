@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
-import { runScan } from "@/lib/run-scan.server";
 
 export const Route = createFileRoute("/api/public/hooks/scan")({
   server: {
@@ -18,6 +17,7 @@ export const Route = createFileRoute("/api/public/hooks/scan")({
         }
 
         try {
+          const { runScan } = await import("@/lib/run-scan.server");
           const result = await runScan(force);
           return Response.json({ ok: true, ...result });
         } catch (err) {
