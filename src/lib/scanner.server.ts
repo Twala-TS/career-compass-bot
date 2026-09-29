@@ -4,7 +4,7 @@ const OPPORTUNITY_PATTERNS: Array<{ category: string; re: RegExp }> = [
   { category: "learnership", re: /learnership|apprentice/i },
   { category: "internship", re: /internship|intern\b|in-service|work integrated/i },
   { category: "bursary", re: /bursary|bursaries|grant|scholarship/i },
-  { category: "graduate", re: /graduate programme|graduate program|trainee|yes programme/i },
+  { category: "graduate", re: /graduate programme|graduate program|in training|trainee|yes programme|youth employment/i },
   { category: "job", re: /vacanc|job opportunit|we are hiring|career opportunit|position:/i },
 ];
 
@@ -53,19 +53,54 @@ export async function scanSource(sourceUrl: string): Promise<FoundPosting[]> {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const html = await res.text();
 
+    const seen = new Set<string>();
+    const found: FoundPosting[] = [];
+    const push = (title: string, url: string, category: string) => {
+      if (seen.has(url) || found.length >= MAX_NEW_PER_SOURCE) return;
+      seen.add(url);
+      found.push({ title, url, category, snippet: title });
+    };
+
+    // 1) Table rows (SITA, MICT SETA etc. list vacancies in tables).
+    const rows = [...html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].slice(0, 200);
+    for (const row of rows) {
+      const inner = row[1] ?? "";
+      if (/<th\b/i.test(inner)) continue;
+      const cells = [...inner.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)]
+        .map((c) => stripTags(c[1] ?? ""))
+        .filter(Boolean);
+      if (cells.length < 2) continue;
+      const rowText = cells.join(" · ");
+      if (rowText.length < 10) continue;
+      if (/cookie|gdpr|privacy/i.test(rowText)) continue;
+      if (/expired|closed/i.test(rowText) && !/open/i.test(rowText)) continue;
+      const titleCell =
+        cells.find((c) => c.length >= 6 && /[a-z]/i.test(c) && !/^[\d\s:/.-]+$/.test(c) && !/^(open|download|ref)/i.test(c)) ??
+        cells[0]!;
+      const href = /href=["']([^"'#]+)["']/i.exec(inner)?.[1];
+      let url: string;
+      try {
+        url = href
+          ? new URL(href, sourceUrl).toString()
+          : `${sourceUrl}#${encodeURIComponent(titleCell.slice(0, 80))}`;
+      } catch {
+        continue;
+      }
+      push(rowText.slice(0, 220), url, classify(rowText) ?? "job");
+    }
+
+    // 2) Links whose text or target looks like an opportunity.
     const anchors = [
       ...html.matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi),
     ].slice(0, MAX_LINKS_PER_SOURCE);
-
-    const seen = new Set<string>();
-    const found: FoundPosting[] = [];
 
     for (const match of anchors) {
       const rawHref = match[1] ?? "";
       const title = stripTags(match[2] ?? "");
       if (title.length < 10 || title.length > 220) continue;
 
-      const category = classify(title);
+      const looksLikeListing = /listingid=|\/vacanc|\/job\/|\/jobs\/|\/position/i.test(rawHref);
+      const category = classify(title) ?? (looksLikeListing ? "job" : null);
       if (!category) continue;
 
       let absolute: string;
@@ -75,14 +110,11 @@ export async function scanSource(sourceUrl: string): Promise<FoundPosting[]> {
         continue;
       }
       if (!/^https?:/i.test(absolute)) continue;
-      if (seen.has(absolute)) continue;
-      seen.add(absolute);
-
-      found.push({ title, url: absolute, category, snippet: title });
-      if (found.length >= MAX_NEW_PER_SOURCE) break;
+      push(title, absolute, category);
     }
 
     return found;
+
   } finally {
     clearTimeout(timer);
   }
