@@ -162,6 +162,21 @@ export type Database = {
         }
         Relationships: []
       }
+      scan_tokens: {
+        Row: {
+          id: number
+          token: string
+        }
+        Insert: {
+          id?: number
+          token?: string
+        }
+        Update: {
+          id?: number
+          token?: string
+        }
+        Relationships: []
+      }
       sources: {
         Row: {
           created_at: string
