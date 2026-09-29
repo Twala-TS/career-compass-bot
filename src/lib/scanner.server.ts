@@ -72,6 +72,7 @@ export async function scanSource(sourceUrl: string): Promise<FoundPosting[]> {
       if (cells.length < 2) continue;
       const rowText = cells.join(" · ");
       if (rowText.length < 10) continue;
+      if (/cookie|gdpr|privacy/i.test(rowText)) continue;
       if (/expired|closed/i.test(rowText) && !/open/i.test(rowText)) continue;
       const titleCell =
         cells.find((c) => c.length >= 6 && /[a-z]/i.test(c) && !/^[\d\s:/.-]+$/.test(c) && !/^(open|download|ref)/i.test(c)) ??
