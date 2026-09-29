@@ -99,7 +99,10 @@ export async function scanSource(sourceUrl: string): Promise<FoundPosting[]> {
       const title = stripTags(match[2] ?? "");
       if (title.length < 10 || title.length > 220) continue;
 
+      if (/expired|guide|browse|view all|cookie/i.test(title)) continue;
       const looksLikeListing = /listingid=|\/vacanc|\/job\/|\/jobs\/|\/position/i.test(rawHref);
+      const wordCount = title.split(/\s+/).length;
+      if (!looksLikeListing && wordCount < 4) continue;
       const category = classify(title) ?? (looksLikeListing ? "job" : null);
       if (!category) continue;
 
