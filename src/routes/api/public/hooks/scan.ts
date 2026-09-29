@@ -5,8 +5,23 @@ export const Route = createFileRoute("/api/public/hooks/scan")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const unauthorized = await authenticateCronRequest(request);
-        if (unauthorized) return unauthorized;
+        // Accept the platform cron secret, or the scheduler token stored in the database.
+        const platformDenied = await authenticateCronRequest(request);
+        if (platformDenied) {
+          const token = /^Bearer ([a-f0-9]{64})$/i.exec(
+            request.headers.get("authorization") ?? "",
+          )?.[1];
+          if (!token) return new Response("Unauthorized", { status: 401 });
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { data } = await supabaseAdmin
+            .from("scan_tokens")
+            .select("token")
+            .eq("id", 1)
+            .maybeSingle();
+          if (!data || data.token !== token) {
+            return new Response("Unauthorized", { status: 401 });
+          }
+        }
 
         let force = false;
         try {
