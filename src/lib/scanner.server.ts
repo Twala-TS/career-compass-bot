@@ -43,7 +43,7 @@ function classify(text: string): string | null {
 }
 
 function lastOpeningTag(html: string, tag: string, before: number): number {
-  const expression = new RegExp(`<${tag}\\\\b`, "gi");
+  const expression = new RegExp(`<${tag}\\b`, "gi");
   let start = -1;
   let match: RegExpExecArray | null;
   while ((match = expression.exec(html)) && match.index < before) {
