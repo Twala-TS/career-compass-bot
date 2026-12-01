@@ -42,12 +42,22 @@ function classify(text: string): string | null {
   return null;
 }
 
+function lastOpeningTag(html: string, tag: string, before: number): number {
+  const expression = new RegExp(`<${tag}\\\\b`, "gi");
+  let start = -1;
+  let match: RegExpExecArray | null;
+  while ((match = expression.exec(html)) && match.index < before) {
+    start = match.index;
+  }
+  return start;
+}
+
 function anchorContext(html: string, match: RegExpMatchArray): string {
   const anchorStart = match.index ?? 0;
   const candidates = [
-    { tag: "li", start: html.lastIndexOf("<li", anchorStart) },
-    { tag: "tr", start: html.lastIndexOf("<tr", anchorStart) },
-    { tag: "article", start: html.lastIndexOf("<article", anchorStart) },
+    { tag: "li", start: lastOpeningTag(html, "li", anchorStart) },
+    { tag: "tr", start: lastOpeningTag(html, "tr", anchorStart) },
+    { tag: "article", start: lastOpeningTag(html, "article", anchorStart) },
   ].filter((candidate) => candidate.start >= 0);
   const nearest = candidates.sort((a, b) => b.start - a.start)[0];
   if (!nearest) return stripTags(match[2] ?? "");
