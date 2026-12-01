@@ -2,7 +2,7 @@
 
 const OPPORTUNITY_PATTERNS: Array<{ category: string; re: RegExp }> = [
   { category: "learnership", re: /learnership|apprentice/i },
-  { category: "internship", re: /internship|intern\\b|in-service|work integrated/i },
+  { category: "internship", re: /internship|intern\b|in-service|work integrated/i },
   { category: "bursary", re: /bursary|bursaries|grant|scholarship/i },
   { category: "graduate", re: /graduate programme|graduate program|in training|trainee|yes programme|youth employment/i },
   { category: "job", re: /vacanc|job opportunit|we are hiring|career opportunit|position:/i },
@@ -22,16 +22,16 @@ export type FoundPosting = {
 
 function stripTags(html: string): string {
   return html
-    .replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, " ")
-    .replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi, " ")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/&#8217;|&rsquo;/g, "'")
     .replace(/&quot;/g, '"')
-    .replace(/&#(\\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
+    .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
     .replace(/&[a-z]+;/gi, " ")
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
@@ -71,11 +71,11 @@ export async function scanSource(sourceUrl: string): Promise<FoundPosting[]> {
     };
 
     // Table rows often contain both the vacancy title and its qualification requirements.
-    const rows = [...html.matchAll(/<tr\\b[^>]*>([\\s\\S]*?)<\\/tr>/gi)].slice(0, 200);
+    const rows = [...html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].slice(0, 200);
     for (const row of rows) {
       const inner = row[1] ?? "";
-      if (/<th\\b/i.test(inner)) continue;
-      const cells = [...inner.matchAll(/<td\\b[^>]*>([\\s\\S]*?)<\\/td>/gi)]
+      if (/<th\b/i.test(inner)) continue;
+      const cells = [...inner.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)]
         .map((c) => stripTags(c[1] ?? ""))
         .filter(Boolean);
       if (cells.length < 2) continue;
@@ -83,7 +83,7 @@ export async function scanSource(sourceUrl: string): Promise<FoundPosting[]> {
       if (rowText.length < 10 || /cookie|gdpr|privacy/i.test(rowText)) continue;
       if (/expired|closed/i.test(rowText) && !/open/i.test(rowText)) continue;
       const titleCell =
-        cells.find((c) => c.length >= 6 && /[a-z]/i.test(c) && !/^[\\d\\s:/.-]+$/.test(c) && !/^(open|download|ref)/i.test(c)) ??
+        cells.find((c) => c.length >= 6 && /[a-z]/i.test(c) && !/^[\d\s:/.-]+$/.test(c) && !/^(open|download|ref)/i.test(c)) ??
         cells[0]!;
       const href = /href=["']([^"'#]+)["']/i.exec(inner)?.[1];
       try {
@@ -99,7 +99,7 @@ export async function scanSource(sourceUrl: string): Promise<FoundPosting[]> {
     // Capture nearby page text around each opportunity link so eligibility details
     // outside the anchor can participate in the course check.
     const anchors = [
-      ...html.matchAll(/<a\\b[^>]*href=["']([^"'#]+)["'][^>]*>([\\s\\S]*?)<\\/a>/gi),
+      ...html.matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi),
     ].slice(0, MAX_LINKS_PER_SOURCE);
 
     for (const match of anchors) {
@@ -107,8 +107,8 @@ export async function scanSource(sourceUrl: string): Promise<FoundPosting[]> {
       const title = stripTags(match[2] ?? "");
       if (title.length < 10 || title.length > 220) continue;
       if (/expired|guide|browse|view all|cookie/i.test(title)) continue;
-      const looksLikeListing = /listingid=|\\/vacanc|\\/job\\/|\\/jobs\\/|\\/position/i.test(rawHref);
-      const wordCount = title.split(/\\s+/).length;
+      const looksLikeListing = /listingid=|\/vacanc|\/job\/|\/jobs\/|\/position/i.test(rawHref);
+      const wordCount = title.split(/\s+/).length;
       if (!looksLikeListing && wordCount < 4) continue;
       const category = classify(title) ?? (looksLikeListing ? "job" : null);
       if (!category) continue;
@@ -133,12 +133,12 @@ export async function scanSource(sourceUrl: string): Promise<FoundPosting[]> {
 function normalize(value: string): string {
   return value
     .normalize("NFKD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/&/g, " and ")
     .replace(/[^a-z0-9]+/g, " ")
     .trim()
-    .replace(/\\s+/g, " ");
+    .replace(/\s+/g, " ");
 }
 
 function containsPhrase(haystack: string, phrase: string): boolean {
