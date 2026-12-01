@@ -42,6 +42,20 @@ function classify(text: string): string | null {
   return null;
 }
 
+function anchorContext(html: string, match: RegExpMatchArray): string {
+  const anchorStart = match.index ?? 0;
+  const candidates = [
+    { tag: "li", start: html.lastIndexOf("<li", anchorStart) },
+    { tag: "tr", start: html.lastIndexOf("<tr", anchorStart) },
+    { tag: "article", start: html.lastIndexOf("<article", anchorStart) },
+  ].filter((candidate) => candidate.start >= 0);
+  const nearest = candidates.sort((a, b) => b.start - a.start)[0];
+  if (!nearest) return stripTags(match[2] ?? "");
+  const close = html.toLowerCase().indexOf(`</${nearest.tag}>`, anchorStart + match[0].length);
+  if (close < 0 || close - nearest.start > 2_500) return stripTags(match[2] ?? "");
+  return stripTags(html.slice(nearest.start, close + nearest.tag.length + 3));
+}
+
 export async function scanSource(sourceUrl: string): Promise<FoundPosting[]> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SCAN_TIMEOUT_MS);
@@ -116,9 +130,7 @@ export async function scanSource(sourceUrl: string): Promise<FoundPosting[]> {
       try {
         const absolute = new URL(rawHref, sourceUrl).toString();
         if (!/^https?:/i.test(absolute)) continue;
-        const start = Math.max(0, (match.index ?? 0) - 500);
-        const end = Math.min(html.length, (match.index ?? 0) + match[0].length + 700);
-        push(title, absolute, category, html.slice(start, end));
+        push(title, absolute, category, anchorContext(html, match));
       } catch {
         // Ignore malformed links.
       }
