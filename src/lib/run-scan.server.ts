@@ -32,7 +32,7 @@ export async function runScan(force: boolean) {
 
   let sourcesScanned = 0;
   let newPostings = 0;
-  let refreshedMatches = 0;
+  let newMatches = 0;
   const errors: string[] = [];
 
   try {
@@ -130,6 +130,7 @@ export async function runScan(force: boolean) {
 
         if (!decision.courseMatched) continue;
         validPostingIds.add(posting.id);
+        if (!currentByPosting.has(posting.id)) newMatches += 1;
 
         const { error } = await supabaseAdmin.from("matches").upsert(
           {
@@ -139,11 +140,12 @@ export async function runScan(force: boolean) {
           },
           { onConflict: "user_id,posting_id" },
         );
-        if (!error) refreshedMatches += 1;
+        if (error) errors.push(`Match update failed for profile ${profile.id}: ${error.message}`);
       }
 
+      const checkedPostingIds = new Set((postings ?? []).map((posting) => posting.id));
       const staleIds = [...currentByPosting.entries()]
-        .filter(([postingId]) => !validPostingIds.has(postingId))
+        .filter(([postingId]) => checkedPostingIds.has(postingId) && !validPostingIds.has(postingId))
         .map(([, matchId]) => matchId);
 
       if (staleIds.length) {
@@ -159,7 +161,7 @@ export async function runScan(force: boolean) {
     return {
       sourcesScanned,
       newPostings,
-      newMatches: refreshedMatches,
+      newMatches,
       errors,
     };
   } finally {
