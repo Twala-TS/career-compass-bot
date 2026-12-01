@@ -233,7 +233,7 @@ function Dashboard({ userId, email }: { userId: string; email: string }) {
     mutationFn: async () => await scan({ data: undefined }),
     onSuccess: (res) => {
       const found = typeof res === "object" && res && "newMatches" in res ? res.newMatches : 0;
-      toast.success(found ? `Found ${found} new match(es).` : "Checked all sites — nothing new.");
+      toast.success(found ? `Found ${found} new course-relevant match(es).` : "Checked all sites — no new course-relevant matches.");
       qc.invalidateQueries({ queryKey: ["matches", userId] });
       qc.invalidateQueries({ queryKey: ["sources"] });
     },
@@ -399,8 +399,9 @@ function Dashboard({ userId, email }: { userId: string; email: string }) {
                     placeholder="software, networking, data, IT support"
                   />
                   <p className="text-xs text-muted-foreground">
-                    More keywords means more matches. Each one is checked against every post
-                    title.
+                    Your course or a recognised related qualification must match first.
+                    Extra keywords only refine those relevant results; they cannot trigger
+                    unrelated opportunities.
                   </p>
                 </div>
                 <div className="flex items-center justify-between rounded-lg border border-border p-3">
